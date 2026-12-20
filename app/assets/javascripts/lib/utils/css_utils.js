@@ -78,7 +78,6 @@ function handleColorSchemeChange(onEvent, event) {
   onEvent(event.matches ? GL_DARK : GL_LIGHT);
 }
 
-// Listeners are kept by callback so the one added can be removed later.
 const colorSchemeListeners = new WeakMap();
 
 /**
@@ -89,10 +88,13 @@ const colorSchemeListeners = new WeakMap();
  * @returns {void}
  */
 export function listenSystemColorSchemeChange(onEvent) {
+  if (colorSchemeListeners.has(onEvent)) return;
+
+  const media = window.matchMedia(PREFERS_DARK);
   const listener = (event) => handleColorSchemeChange(onEvent, event);
 
-  colorSchemeListeners.set(onEvent, listener);
-  window.matchMedia(PREFERS_DARK).addEventListener('change', listener);
+  media.addEventListener('change', listener);
+  colorSchemeListeners.set(onEvent, { media, listener });
 }
 
 /**
@@ -102,11 +104,11 @@ export function listenSystemColorSchemeChange(onEvent) {
  * @returns {void}
  */
 export function removeListenerSystemColorSchemeChange(onEvent) {
-  const listener = colorSchemeListeners.get(onEvent);
+  const subscription = colorSchemeListeners.get(onEvent);
 
-  if (!listener) return;
+  if (!subscription) return;
 
-  window.matchMedia(PREFERS_DARK).removeEventListener('change', listener);
+  subscription.media.removeEventListener('change', subscription.listener);
   colorSchemeListeners.delete(onEvent);
 }
 
